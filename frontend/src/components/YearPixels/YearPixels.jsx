@@ -1,22 +1,37 @@
 import { useState, useEffect } from 'react'
 import './YearPixels.css'
+import { getPlankRecords, togglePlankDay } from '../../services/api'
 
-const YearPixels = ({ username, onLogout }) => {
+const YearPixels = ({ username, token, onLogout }) => {
   const [completedDays, setCompletedDays] = useState({})
+  const [loading, setLoading] = useState(true)
   const currentYear = 2026
 
-  // Load saved data from localStorage
+  // Load saved data from backend
   useEffect(() => {
-    const saved = localStorage.getItem('plankTracker2026')
-    if (saved) {
-      setCompletedDays(JSON.parse(saved))
+    const fetchRecords = async () => {
+      try {
+        const records = await getPlankRecords(token)
+        const daysMap = {}
+        records.forEach(record => {
+          if (record.completed) {
+            daysMap[record.day_of_year] = true
+          }
+        })
+        setCompletedDays(daysMap)
+      } catch (error) {
+        console.error('Failed to fetch records:', error)
+        // If token is invalid, logout
+        if (error.message.includes('token')) {
+          onLogout()
+        }
+      } finally {
+        setLoading(false)
+      }
     }
-  }, [])
 
-  // Save data to localStorage whenever it changes
-  useEffect(() => {
-    localStorage.setItem('plankTracker2026', JSON.stringify(completedDays))
-  }, [completedDays])
+    fetchRecords()
+  }, [token, onLogout])
 
   // Calculate plank duration for a given day of the year
   const getPlankDuration = (dayOfYear) => {
@@ -44,11 +59,25 @@ const YearPixels = ({ username, onLogout }) => {
 
   const daysInMonth = [31, isLeapYear(currentYear) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 
-  const toggleDay = (dayOfYear) => {
-    setCompletedDays(prev => ({
-      ...prev,
-      [dayOfYear]: !prev[dayOfYear]
-    }))
+  const toggleDay = async (dayOfYear) => {
+    try {
+      // Optimistic update
+      setCompletedDays(prev => ({
+        ...prev,
+        [dayOfYear]: !prev[dayOfYear]
+      }))
+
+      // Call backend
+      await togglePlankDay(token, dayOfYear, currentYear)
+    } catch (error) {
+      console.error('Failed to toggle day:', error)
+      // Revert on error
+      setCompletedDays(prev => ({
+        ...prev,
+        [dayOfYear]: !prev[dayOfYear]
+      }))
+      alert('Failed to update. Please try again.')
+    }
   }
 
   const formatTime = (seconds) => {
@@ -61,6 +90,14 @@ const YearPixels = ({ username, onLogout }) => {
   const today = getDayOfYear(new Date())
 
   let dayCounter = 1
+
+  if (loading) {
+    return (
+      <div className="year-pixels-container">
+        <div className="loading">Loading your plank data...</div>
+      </div>
+    )
+  }
 
   return (
     <div className="year-pixels-container">

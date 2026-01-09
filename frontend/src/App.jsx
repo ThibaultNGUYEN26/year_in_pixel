@@ -5,34 +5,43 @@ import YearPixels from './components/YearPixels/YearPixels'
 
 const App = () => {
   const [currentUser, setCurrentUser] = useState(null)
+  const [token, setToken] = useState(null)
   const [showLogin, setShowLogin] = useState(true)
 
   // Check if user is already logged in
   useEffect(() => {
     const savedUser = localStorage.getItem('currentUser')
-    if (savedUser) {
+    const savedToken = localStorage.getItem('token')
+    if (savedUser && savedToken) {
       setCurrentUser(savedUser)
+      setToken(savedToken)
     }
   }, [])
 
-  const handleLogin = (username) => {
+  const handleLogin = (username, authToken) => {
     setCurrentUser(username)
+    setToken(authToken)
     localStorage.setItem('currentUser', username)
+    localStorage.setItem('token', authToken)
   }
 
-  const handleRegister = (username) => {
+  const handleRegister = (username, authToken) => {
     setCurrentUser(username)
+    setToken(authToken)
     localStorage.setItem('currentUser', username)
+    localStorage.setItem('token', authToken)
   }
 
   const handleLogout = () => {
     setCurrentUser(null)
+    setToken(null)
     localStorage.removeItem('currentUser')
+    localStorage.removeItem('token')
   }
 
   // If user is logged in, show the YearPixels component
-  if (currentUser) {
-    return <YearPixels username={currentUser} onLogout={handleLogout} />
+  if (currentUser && token) {
+    return <YearPixels username={currentUser} token={token} onLogout={handleLogout} />
   }
 
   // Otherwise show login or register

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import './Auth.css'
+import { login } from '../../services/api'
 
 const Login = ({ onLogin, onSwitchToRegister }) => {
   const [formData, setFormData] = useState({
@@ -7,6 +8,7 @@ const Login = ({ onLogin, onSwitchToRegister }) => {
     password: ''
   })
   const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
 
   const handleChange = (e) => {
     setFormData({
@@ -15,7 +17,7 @@ const Login = ({ onLogin, onSwitchToRegister }) => {
     })
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
 
@@ -24,8 +26,15 @@ const Login = ({ onLogin, onSwitchToRegister }) => {
       return
     }
 
-    // For now, just accept any credentials
-    onLogin(formData.username)
+    setLoading(true)
+    try {
+      const data = await login(formData.username, formData.password)
+      onLogin(data.user.username, data.token)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -63,7 +72,9 @@ const Login = ({ onLogin, onSwitchToRegister }) => {
 
           {error && <div className="error-message">{error}</div>}
 
-          <button type="submit" className="auth-button">Login</button>
+          <button type="submit" className="auth-button" disabled={loading}>
+            {loading ? 'Logging in...' : 'Login'}
+          </button>
         </form>
 
         <div className="auth-switch">

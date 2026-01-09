@@ -111,6 +111,17 @@
   transform: translateY(0);
 }
 
+.auth-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.auth-button:disabled:hover {
+  transform: none;
+  box-shadow: none;
+}
+
 .auth-switch {
   text-align: center;
   margin-top: 2rem;
